@@ -1,0 +1,48 @@
+import pandas as pd
+import os
+import sys
+from src.pocket_runner import run_pocket_batch
+import logging
+# from lux_runner import run_lux_batch
+
+
+# Configuration
+PROMPT_FILE = "prompts.csv"
+OUTPUT_DIR = "generated_dataset"
+
+logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
+
+def main():
+    #Load Prompts
+    if not os.path.exists(PROMPT_FILE):
+        logging.error(f"Error: {PROMPT_FILE} not found.")
+        logging.error("Please ensure prompts.csv is in the same directory.")
+        return
+
+    logging.info(f"Reading prompts from {PROMPT_FILE}...")
+    try:
+        df = pd.read_csv(PROMPT_FILE)
+        # Ensure we have a 'text' column, or use the first column
+        if 'text' in df.columns:
+            prompts = df['text'].tolist()
+        else:
+            logging.warning("'text' column not found. Using the first column.")
+            prompts = df.iloc[:, 0].tolist()
+            
+        # Limit to first 500 for this run
+        prompts = prompts[:500]
+        logging.info(f"Loaded {len(prompts)} prompts.")
+        
+    except Exception as e: 
+        logging.error(f"Error reading CSV: {e}") 
+
+    # 2. Run PocketTTS
+    # We wrap this in a try/except so main doesn't crash if PocketTTS fails
+    try:
+        run_pocket_batch(prompts, OUTPUT_DIR)
+    except Exception as e:
+        logging.error(f"PocketTTS    execution halted: {e}")
+
+
+if __name__ == "__main__":
+    main()
